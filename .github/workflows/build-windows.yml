@@ -1,0 +1,52 @@
+name: Rodent V Windows x64
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-windows.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - isa: v1
+            label: generic
+          - isa: v3
+            label: avx2
+    env:
+      GOAMD64: ${{ matrix.isa }}
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build
+        shell: pwsh
+        run: |
+          go version
+          go build -trimpath -o rodent-v.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: UCI smoke test
+        shell: pwsh
+        run: |
+          $result = @('uci','isready','quit') | .\rodent-v.exe
+          $result | Write-Host
+          if ($LASTEXITCODE -ne 0 -or $result -notcontains 'uciok' -or $result -notcontains 'readyok') { throw 'UCI handshake failed' }
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist
+          Copy-Item rodent-v.exe,LICENSE,README.md,MANUAL.md -Destination dist
+          Copy-Item personalities,books,nets -Destination dist -Recurse
+          git rev-parse HEAD | Set-Content dist/COMMIT.txt
+          (Get-FileHash dist/rodent-v.exe -Algorithm SHA256).Hash | Set-Content dist/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rodent-V-windows-x64-${{ matrix.label }}
+          path: dist/
+          if-no-files-found: error

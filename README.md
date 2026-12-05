@@ -81,6 +81,78 @@ Aguarde bestmove antes de enviar quit. Para validar geração de lances, use `po
 
 Argumentos de execução: `[]` para personalidades, `["alloptions"]` para parâmetros avançados, `["nooptions"]` para modo restrito. No modo avançado, o código anuncia NnuePath, MainBook, GuideBook e pesos de avaliação. Não confunda redes BIN com livros BIN. Consulte o manual HTML para detalhes e mensagens de diagnóstico.
 
+## Configuração avançada na EVA: JSON pronto
+
+Crie o cadastro **Rodent V - Advanced V8**, com protocolo UCI, executável `D:\engines\Rodent-V\rodent-v.exe` e diretório de trabalho `D:\engines\Rodent-V` (não use a pasta Rodent II). Deixe vazios os campos de modelos e livros gerenciados pela interface. Em argumentos de execução, use:
+
+```json
+["alloptions"]
+```
+
+Clique em detectar/testar protocolo e cole em **Opções individuais (JSON)**:
+
+```json
+{
+  "Hash": "128",
+  "Threads": "1",
+  "MultiPV": "1",
+  "UCI_Chess960": "false",
+  "UCI_LimitStrength": "false",
+  "UCI_Elo": "3000",
+  "Move Overhead": "100",
+  "OwnBook": "false",
+  "NnuePath": "nets/rodent_8kb_512pw_multilayer_v8.bin",
+  "MainBook": "books/empty.bin",
+  "GuideBook": "books/empty.bin",
+  "hceWeight": "0",
+  "nnueWeight": "100",
+  "horizontalMirroring": "1",
+  "likesClosed": "0",
+  "kingTropism": "0",
+  "forwardness": "0",
+  "OwnMaterial": "100",
+  "OppMaterial": "100",
+  "OwnPST": "100",
+  "OppPST": "100",
+  "OwnMobility": "100",
+  "OppMobility": "100",
+  "OwnSafety": "100",
+  "OppSafety": "100",
+  "OwnPawns": "100",
+  "OppPawns": "100",
+  "OwnPassers": "100",
+  "OppPassers": "100",
+  "OwnThreats": "100",
+  "OppThreats": "100",
+  "OwnOther": "100",
+  "OppOther": "100"
+}
+```
+
+Esta é uma referência experimental de força ilimitada, com NNUE V8 e livros desligados; não há Elo comprovado. A escala neural padrão do código é 240; não enviamos nnueScale porque a versão atual não a anuncia no handshake UCI. Não altere a escala nem o espelhamento isoladamente. Salve e confirme no log a mensagem NNUE loaded e a ausência de erros de carregamento. Para usar livro interno, altere OwnBook para "true" e MainBook para "books/rodent.bin".
+
+### Níveis e personalidades
+
+O UCI anuncia UCI_Elo entre 800 e 3000. Para limitar a força, use UCI_LimitStrength="true" e UCI_Elo com a meta desejada. O código converte a meta em orçamento de nós; não é um rating humano garantido. Com limitação falsa, o Elo é ignorado. Tempo por lance, hardware e perfil também influenciam a força.
+
+| Cadastro | UCI_LimitStrength | UCI_Elo |
+|---|---|---|
+| Rodent V 800 | true | 800 |
+| Rodent V 1200 | true | 1200 |
+| Rodent V 1600 | true | 1600 |
+| Rodent V 2000 | true | 2000 |
+| Rodent V 2400 | true | 2400 |
+| Rodent V 2800 | true | 2800 |
+| Rodent V Full | false | 3000 (ignorado) |
+
+Duplique o cadastro completo e altere somente esses dois campos. Para estilos originais, crie outro cadastro com argumentos `[]` e opções:
+
+```json
+{"Hash":"128","Threads":"1","MultiPV":"1","OwnBook":"true","PersonalityFile":"personalities/tal_nnue.txt","UCI_LimitStrength":"true","UCI_Elo":"1600"}
+```
+
+Outros perfis: rodent.txt, tal_hybrid.txt, nimzoid.txt, chaotic.txt, ampere.txt, hector.txt. Use o mesmo executável e diretório de trabalho. Para comparação de força pura, desative OwnBook e os livros da EVA, mantenha recursos iguais e alterne cores em aberturas pareadas. Calibre a força por partidas, não pelo rótulo Elo.
+
 ## Organização dos fontes
 
 | Arquivos | Responsabilidade |

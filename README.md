@@ -1,23 +1,106 @@
-# Rodent V
+# Rodent V — Laboratório WMK
 
-<p align="center">
-  <img src="logo.png" alt="Rodent V Logo" width="300">
-</p>
+<p align="center"><img src="logo.png" alt="Logo original Rodent V" width="300"></p>
 
-A UCI chess engine written in Go by **Naman Thanki** and **Pawel Koziol**.
+Engine de xadrez UCI escrita em Go por **Naman Thanki e Pawel Koziol**, baseada na Sungorus 1.4 de Pablo Vazquez.
 
-Based on **Sungorus 1.4** by Pablo Vazquez.
+Este fork, mantido por **Walney Moreira Klein**, é um laboratório de estudo, experimentação e integração com a **WMK EVA Chess Studio**. O objetivo é avaliar a força de jogo, estudar redes NNUE, criar personalidades e melhorar a engine com testes reproduzíveis. Não representa uma distribuição oficial do projeto original.
 
----
+## Documentação em português
 
-Rodent is back! Rewritten in go, supplied with NNUE and developed by two
-programmers, ready both to give endless fun with personalities and to contend
-for the title of the strongest chess engine written in go. To learn about
-its options, go to MANUAL.md
+- [Manual HTML de configuração e força — Rodent V na EVA](manuais/Manual-Rodent-V-EVA.html): campos UCI, seis presets JSON, redes, livros, diagnóstico e calculadora de Elo relativo.
+- [Guia de desenvolvimento e experimentação](manuais/ROADMAP-WMK.md)
+- [Manual original em inglês](MANUAL.md)
+- [Convenções do código](CONVENTIONS.md) · [Elo](ELO.md) · [Roadmap original](ROADMAP.md)
 
----
+Para usar o manual interativo, baixe o HTML e abra no navegador local; o GitHub normalmente mostra o fonte e não executa seu JavaScript.
 
-## Gameplay
+## Download e instalação no Windows
+
+Acesse [GitHub Actions](https://github.com/WalneyNF/Rodent-V/actions), selecione uma execução aprovada do workflow **Rodent V Windows x64** e baixe o artefato:
+
+| Artefato | Uso |
+|---|---|
+| Rodent-V-windows-x64-generic | Compatibilidade x64; começar por este |
+| Rodent-V-windows-x64-avx2 | Processadores compatíveis com x86-64-v3, incluindo AVX2 |
+
+Extraia todo o pacote, preservando as pastas `nets/`, `books/` e `personalities/`. Na EVA, configure o executável `rodent-v.exe` e o diretório de trabalho como a pasta da engine. Os artefatos incluem licença, documentação original e SHA256 do executável. Não são versões oficiais do upstream.
+
+## Recursos
+
+- Avaliação NNUE, avaliação clássica HCE ou combinação ponderada.
+- Rede padrão incorporada ao executável; inferência AVX2 quando disponível.
+- Avaliação clássica por material, tabelas peça-casa, mobilidade, segurança do rei, estrutura de peões, ameaças e finais.
+- Personalidades configuráveis, livros Polyglot e ferramentas de geração de dados e ajuste de avaliação.
+- Busca com aprofundamento iterativo, PVS, quiescência, SEE, tabela de transposição de quatro entradas por grupo, técnicas de poda e extensões.
+- Ordenação de movimentos por killer e histórico, inclusive histórico de continuação e correção.
+- Atualização do tabuleiro por make/unmake e NNUE por copy-make.
+
+## Compilar a partir dos fontes
+
+O go.mod declara Go 1.25.0 e golang.org/x/sys v0.47.0. A dependência pode exigir uma versão mais recente da toolchain; respeite o erro ou a seleção automática do Go.
+
+```powershell
+git clone https://github.com/WalneyNF/Rodent-V.git
+cd Rodent-V
+$env:GOAMD64 = "v1"
+go build -trimpath -o rodent-v.exe .
+```
+
+Para x86-64-v3, use `$env:GOAMD64 = "v3"` antes de compilar. O Makefile original seleciona v3. Use `go test ./...` para executar os testes existentes.
+
+## Primeiros testes UCI
+
+```powershell
+.\rodent-v.exe
+```
+
+Digite interativamente:
+
+```text
+uci
+isready
+position startpos
+go depth 12
+```
+
+Aguarde bestmove antes de enviar quit. Para validar geração de lances, use `position startpos` e `perft 5` (esperado: 4865609 nós). Outros comandos: `bench`, `eval`, `print`.
+
+## Configurar na EVA
+
+| Campo | Valor inicial |
+|---|---|
+| Protocolo | UCI |
+| Diretório de trabalho | Pasta do executável Rodent V |
+| Hash | 128 MB |
+| Threads | 1 |
+| MultiPV | 1 |
+| UCI_LimitStrength | false |
+| OwnBook | false para benchmark |
+| PersonalityFile | personalities/rodent.txt, no modo padrão |
+
+Argumentos de execução: `[]` para personalidades, `["alloptions"]` para parâmetros avançados, `["nooptions"]` para modo restrito. No modo avançado, o código anuncia NnuePath, MainBook, GuideBook e pesos de avaliação. Não confunda redes BIN com livros BIN. Consulte o manual HTML para detalhes e mensagens de diagnóstico.
+
+## Organização dos fontes
+
+| Arquivos | Responsabilidade |
+|---|---|
+| main.go, uci.go, options.go | Entrada, protocolo e configuração |
+| tables.go, pos.go, bitboard.go | Representação do tabuleiro |
+| attacks.go, moves.go, gen.go, legal.go | Ataques, geração e legalidade |
+| eval.go, evaldata.go, eval_flair.go, params.go | Avaliação clássica e personalidade |
+| nnue.go, nnue_scalar.go, nnue_avx2_amd64.go | Avaliação neural |
+| search.go, root.go, thread.go, trans.go, corrhist.go | Busca, paralelismo, cache e histórico |
+| book.go | Livros Polyglot |
+| datagen.go, tuner.go, fitness.go | Dados de treinamento e otimização |
+| personalities/, nets/, books/ | Perfis e recursos |
+| manuais/ | Documentação WMK em português |
+
+## Evolução experimental
+
+A prioridade é manter uma referência original reproduzível e testar uma alteração por vez. Comparar redes e escalas compatíveis, generic versus AVX2, threads, Hash, busca e personalidades com aberturas pareadas e alternância de cores. Nenhum ganho de Elo é presumido sem testes.
+
+## Partidas demonstrativas
 
 <table>
   <tr>
@@ -58,137 +141,17 @@ its options, go to MANUAL.md
 
 ---
 
-## Features
 
-- Rodent can use NNUE, handcrafted eval (HCE) or their weighted average
-- Default NNUE is bullet-trained 768->(512*2)->1 with horizontal mirroring
-- NNUE uses AVX2 instructions if available
-- HCE basis: material, piece/square tables, mobility, king safety, passers,
-  pawn structure, drawish endgames, interpolated game phase
-- HCE quirks: threat eval, additional pst tables based on central pawns position 
-- Rodent has a tuner for HCE and datagen for NNUE training
-- Evaluation is configurable via personality files
-- Search uses iterative deepening with Principal Variation Search (PVS)
-- Quiescence search with Static Exchange Evaluation (SEE) and check evasions
-- 4-bucket transposition table with aging
-- Node-level pruning: reverse futility pruning, razoring, null move
-- Move-level selectivity: late move reduction, late move pruning, futility pruning
-- Extensions: singular extension and check extension, stacked
-- Quiet move ordering: killer heuristic, history, including 2-level continuation history
-- Correction history
-- Board update is make/unmake, NNUE update is copy-make
+## Créditos
 
-## Missing stuff
-
-- outposts in HCE (never worked)
-- history pruning (never worked)
-- generating checks in early quiescence search (failed)
-- null move verification (disabled)
-- SEE pruning (TODO)
-- UCI elo (you can fiddle with node limit instead)
-
----
-
-## Build
-
-```
-go build -o rodent-v .
-```
-
-Requires **Go 1.21 or newer**.
-Requires golang.org/x/sys v0.47.0
-
----
-
-## Run
-
-Works with any **UCI GUI** (Arena, CuteChess, Banksia, etc.) or directly:
-
-```
-./rodent-v
-uci
-isready
-position startpos
-go depth 12
-```
-
----
-
-## UCI Options
-
-| Name       | Default | Description           |
-|------------|---------|-----------------------|
-| Threads   | 1		| Number of threads |
-| Hash       | 16      | Hash table size in MB |
-| Clear Hash | —       | Clears the hash table |
-| PersonalityFile | personalities/rodent.txt | Sets playing style |
-
----
-
-## Debug Commands
-
-| Command     | Description                             |
-|-------------|-----------------------------------------|
-| `perft <n>` | Count leaf nodes at depth n             |
-| `bench <n>`| Runs a benchmark at depth n	|
-| `print`     | Print the current board to the terminal |
-
----
-
-## Perft
-
-```
-position startpos
-perft 5
-```
-
-Expected:
-
-```
-Nodes: 4865609
-```
-
----
-
-## Files
-
-| File          | Section | Description                                        |
-|---------------|---------|----------------------------------------------------|
-| `tables.go`   | S1      | Constants, bit helpers, precomputed attack tables  |
-| `pos.go`      | S2      | Board representation and FEN parsing               |
-| `attacks.go`  | S3      | Attack detection                                   |
-| `moves.go`    | S4      | Make / unmake move                                 |
-| `gen.go`      | S5      | Move generation                                    |
-| `legal.go`    | S6      | Move legality validation                           |
-| `eval.go`     | S7      | Static evaluation (material, PST, mobility, pawns) |
-| `endgame.go`	| —       | endgame eval adjustements			|
-| `evalhash.go`	| —       | eval and pawn hashes for HCE eval				|
-| `evaldata.go`	| —       | "scratchpad" for HCE eval			|
-| `eval_flair.go`	| —       | stylistic adjustements for eval			|
-| `params.go`	| —       | Eval params exposed to the user				|
-| `pesto.go`	| —       | PeSTo eval, if you want to make Rodent dumb				|
-| `next.go`     | S8      | Move ordering (TT → good caps → killers → quiet)   |
-| `trans.go`    | S9      | Transposition table (4-bucket hash with aging)     |
-| `swap.go`     | S10     | Static Exchange Evaluation (SEE)                   |
-| `search.go`   | S11     | Principal Variation Search + quiescence            |
-| `corrhist.go`	| —       | eval correction by search result			|
-| `thread.go`	| —       | Search stack				|
-| `uci.go`      | S12     | UCI protocol, time management, perft               |
-| `bitboard.go` | —       | Bitboard shift helpers                             |
-| `main.go`     | —       | Entry point                                        |
-| `nnue.go`	| —       | NNUE eval entry point 							|
-| `nnue_scalar.go`	| —       | go helpers for NNUE eval						|
-| `nnue_avx2_amd64.go`	| —       | asm helpers' headers				|
-| `nnue_avx2_amd64.go`	| —       | asm helpers for NNUE eval			|
-| `book.go`	| —       | Polyglot book handling			|
-| `bench.go`	| —       | benchmark				|
-
----
-
-
-## Credits
-
-- **Sungorus 1.4** — Pablo Vazquez (original C engine)
+- **Sungorus 1.4** — Pablo Vazquez (engine original em C)
 - **Rodent V** — Naman Thanki and Pawel Koziol
-- **JohnathanHallstorm (chef)** ([@JonathanHallstrom](https://github.com/JonathanHallstrom)) — For earlier parts of datagenning of Rodent-V to speed up development.
+- **JohnathanHallstorm (chef)** ([@JonathanHallstrom](https://github.com/JonathanHallstrom)) — Pela contribuição inicial na geração de dados para acelerar o desenvolvimento.
 - **Joshua Shriver** ([@jshriver](https://github.com/jshriver)) — For earlier parts of datagenning of Rodent-V to speed up development.
+
+
+- **Walney Moreira Klein** — manutenção do fork, integração EVA, documentação em português e laboratório experimental.
+
+## Licença
+
+O código continua sob a [licença GPL original](LICENSE). Os créditos originais são preservados. Distribuições modificadas devem cumprir as obrigações da licença, inclusive disponibilização dos fontes correspondentes.
